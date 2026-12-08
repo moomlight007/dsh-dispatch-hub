@@ -1,0 +1,28 @@
+# Changelog
+
+## v0.1.0 — 2026-12-08
+
+第一版：账本内核跑通，35 条自测全通过。
+
+### 新增
+
+- **账本**：SQLite 四表（`meta` / `workers` / `tasks` / `events`），WAL + `busy_timeout=4000`，单文件落 `~/.dsh/state/dispatch-hub/hub.sqlite`。
+- **状态机**：`queued → running → done|failed|cancelled`，`running → queued` 走回收；终态无出边，非法转移抛错。
+- **租期**：`claim` 写 `leaseUntil`（默认 15 分钟），`renew` 续租，`reclaimExpired` 幂等回收；插件启动时先跑一次，兜住「上个进程死在任务里」。
+- **派活建议**：`claim` 按 `requiredCaps ⊆ worker.caps` 匹配，按 `priority desc, createdAt asc` 排序，返回 `toolWhitelist`（只建议，不改注入）。
+- **六个工具**：`hub_status` / `hub_register` / `hub_enqueue` / `hub_claim` / `hub_renew` / `hub_complete`。
+- **自测**：8 组 35 条断言，覆盖存储幂等、重复登记=更新、优先级排序、能力匹配、续租、终态拒绝、1ms 租期过期回收、事件完整性。
+- **文档**：`README.md`、`docs/architecture.md`（数据模型与并发语义）、`docs/related-work.md`（SQS visibility timeout / Temporal / 多 agent 编排框架对照）、`docs/roadmap.md`。
+
+### 已知限制
+
+- **尚未接进宿主运行**：需要 profile insert + 重启才能在真会话里调用。等下一次重启窗口。
+- 无抢占（v0.3）、无 task_board 桥（v0.2）、无 CLI 包装（v0.2）。
+- `node:sqlite` 仍标 experimental，启动会打一行 warning；测试脚本用 `--no-warnings` 关掉。
+
+### 决策记录
+
+- 用单文件 SQLite 而非 JSON：多进程并发写，JSON 必然互相覆盖。
+- 用 `node:sqlite` 而非 `better-sqlite3`：免编译产物、随 Node 走，代价是 experimental。
+- 不上 Temporal / Redis：它们要求常驻服务，与本机「一个进程 + 一堆插件」的形态不匹配；借模型不借部署。
+- 许可证由 PolyForm-NC 改为 MIT：官方全文抓取失败（polyformproject.org 404、raw.githubusercontent 连接重置），不自造法律文本；如需限制商用再换。

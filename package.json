@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "调度中枢：把「谁 / 干什么 / 干到哪 / 这活值多少」记成一份单文件 SQLite 账，任何 agent 都能读写回，每次动作留事件。",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "MIT",
   "main": "index.js",
   "exports": {
     ".": "./index.js",

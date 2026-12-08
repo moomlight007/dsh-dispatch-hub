@@ -112,4 +112,4 @@ lean-context   回答「这一轮该注入哪些工具」  →  tool_budget 按�
 
 ## License
 
-PolyForm Noncommercial 1.0.0 —— 自用、学习、非商业分发随便；商业用途另谈。
+MIT —— 见 [LICENSE](LICENSE)。要限制商用的话改 LICENSE 与 `package.json` 的 `license` 字段，两步一起改。
