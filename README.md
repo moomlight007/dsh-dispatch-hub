@@ -113,3 +113,13 @@ lean-context   回答「这一轮该注入哪些工具」  →  tool_budget 按�
 ## License
 
 MIT —— 见 [LICENSE](LICENSE)。要限制商用的话改 LICENSE 与 `package.json` 的 `license` 字段，两步一起改。
+
+## 开发与部署
+
+源码在本仓（D 盘工作区 `dsh-home/plugins/dsh-dispatch-hub/`），运行时是 `~/.dsh/profiles/desktop/node_modules/dsh-dispatch-hub/` 的**实体拷贝**。改完源码同步一次：
+
+```bash
+bash _ops/sync-dispatch-hub.sh   # 在工作区根目录执行
+```
+
+然后重启 DSH。两份不自动同步——只改一份是这个插件最常见的静默失效方式。
