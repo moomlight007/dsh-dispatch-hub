@@ -95,10 +95,22 @@ DSH 插件跑在 `node.exe` 里，`node:sqlite` 是 Node 22.5+ 内置的，不�
 dispatch-hub   回答「这个活该派给谁」       →  task + worker + 建议工具集
 lean-context   回答「这一轮该注入哪些工具」  →  tool_budget 按场景收紧
 ```
-
 两条线在 `claim` 的返回值上对接：`toolWhitelist` 是 hub 对 lean-context 的唯一接口。v0.2 做自动应用，v0.1 只给建议。
 
-## 七、边界（刻意不做）
+## 六点五、与记忆中枢（memory-unified）的关系
+
+调度和记忆是两条平级的线，谁也不隶属谁：
+
+```
+memory-unified  回答「这件事该不该留下」  →  四层（灵魂/热/中/冷），档案带标签
+dispatch-hub    回答「这个活该派给谁」    →  task + worker + 建议工具集
+```
+
+对接只有一条，且方向受限：**派活只认人工指令与 `behavior` 档案，且必须可追溯**。热层猜测和冷库原始细节都不能当派活依据——防止「把闲聊当任务」和「把某晚的推断写成板上卡」。档案层给 hub 的是**候选**（带 evidence 指针），不是自动建的卡；建不建、派不派，人说了算。
+
+协调权在人，不设自动仲裁器。详见 [dsh-ops-suite](https://github.com/moomlight007/dsh-ops-suite) 的 `contracts/memory-layers.md` 与 `contracts/task-events.md`。
+
+
 
 - **不执行任务**。执行归 agent，hub 只记账。
 - **不做抢占**。v0.1 谁认领谁跑，中途抢占留给 v0.3（需要 worker 主动让权）。
@@ -107,7 +119,8 @@ lean-context   回答「这一轮该注入哪些工具」  →  tool_budget 按�
 
 ## 八、状态
 
-- v0.1（2026-12-08）：核心账本 + 6 工具 + 35 条自测全通过。**尚未接进宿主运行**（等下一次重启窗口）。
+- v0.1.1（2026-12-08）：加 `lib/cli.mjs`，13 个子命令的账本 CLI，不依赖宿主加载（cron / superagent 可直用）。
+- v0.1.0（2026-12-08）：核心账本 + 6 工具 + 35 条自测全通过。**尚未接进宿主运行**（等下一次重启窗口）。
 - 下一步见 [docs/roadmap.md](docs/roadmap.md)。
 
 ## License
