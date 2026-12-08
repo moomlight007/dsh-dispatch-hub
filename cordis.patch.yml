@@ -1,0 +1,5 @@
+- insert:
+    - id: dispatch-hub
+      name: dsh-dispatch-hub
+      config:
+        defaultLeaseMs: 900000

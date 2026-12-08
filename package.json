@@ -1,0 +1,32 @@
+{
+  "name": "dsh-dispatch-hub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "调度中枢：把「谁 / 干什么 / 干到哪 / 这活值多少」记成一份单文件 SQLite 账，任何 agent 都能读写回，每次动作留事件。",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "lib",
+    "cordis.patch.yml",
+    "README.md",
+    "docs"
+  ],
+  "scripts": {
+    "test": "node --no-warnings selftest.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

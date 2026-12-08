@@ -1,0 +1,115 @@
+# dsh-dispatch-hub · 调度中枢
+
+> 把「谁 / 干什么 / 干到哪 / 这活值多少」记成一份单文件 SQLite 账。
+> 任何 agent 都能读写，每一次动作都留一条不可变事件。
+
+一个 DeepSeek Harness 插件。不是一个任务队列框架，不是 Temporal，不是 Dify。
+
+---
+
+## 一、病根
+
+多 agent 的 DSH 里，活儿是散的：
+
+| 现状 | 后果 |
+|---|---|
+| `task_board` 有卡，但卡里没有「谁正在动它」 | 两个 agent 同时改同一张卡，谁也不知道对方在动 |
+| `schedule` 有 cron，但错过窗口直接跳过 | 昨晚该跑的复盘没跑，早上只能靠人想起来 |
+| 子代理干完就消失，只回一段文字 | 它干到哪一步、动了哪些文件、花了多少，全在对话里 |
+| superagent 是独立进程 + 自己的 sqlite | 主会话看不见它，它也不上报 |
+
+于是「调度」这件事只能靠人脑记：这个活派给谁了？它还在跑吗？卡了三小时算不算死？重启之后是谁的活？
+
+**这个插件就是那本账。**
+
+## 二、三层，一层比一层窄
+
+```
+registry   谁在、会什么、多贵            →  worker 表
+ledger     排队 / 认领 / 租期 / 收尾       →  task 表 + 状态机
+dispatch   能力匹配 + 优先级 + 工具白名单   →  claim 的返回值
+```
+
+**registry** 是点位表。每个 worker 一行：`id`、`kind`（main / subagent / cron / external）、`caps`（能干什么：read / write / shell / web / memory / task / sub）、`costTier`（high / low）、`status`（idle / busy / offline）。
+
+**ledger** 是账。任务一行，带 `requiredCaps`、`priority`、`status`、`assignee`、`leaseUntil`、`attempts`、`source`、`parentId`。状态机是硬的：
+
+```
+queued ──claim──▶ running ──complete──▶ done
+   ▲                 │  └──fail──▶ failed
+   └──reclaim────────┘  └──cancel──▶ cancelled
+```
+
+终态没有出边。`done` 再 complete 会抛错，不会静默覆盖。
+
+**dispatch** 是建议，不是命令。`claim` 做两件事：按 `requiredCaps ⊆ worker.caps` 筛出能干的活，再按 `priority desc, createdAt asc` 挑一个；同时返回一个 `toolWhitelist`（这件活大概用得到哪些工具）。
+
+租期是这套设计的核心。`claim` 拿走任务的同时写一个 `leaseUntil`，`renew` 续，超时 `reclaimExpired` 把它退回 `queued` 并把 worker 放回 `idle`。**没有租期，agent 一死任务就永远卡住**——这是那些「简单 assignee 字段」方案的通病。
+
+## 三、六个工具
+
+| 工具 | 干什么 |
+|---|---|
+| `hub_status` | 概览：worker 列表、各状态计数、排队 Top10、最近 5 条事件 |
+| `hub_register` | 登记 / 更新一个 worker（同 id 即更新） |
+| `hub_enqueue` | 入队一个任务 |
+| `hub_claim` | 认领：能力匹配 + 优先级，返回任务 + 工具白名单 |
+| `hub_renew` | 续租 |
+| `hub_complete` | 收尾（done / failed / cancelled 三选一） |
+
+## 四、快速开始
+
+```bash
+# 自测（只碰临时目录，不碰真实库）
+node --no-warnings selftest.mjs
+# 全部通过：35 通过 / 0 失败
+```
+
+装进 DSH：插件目录放到 `~/.dsh/plugins/dsh-dispatch-hub/`，profile 的 `cordis.patch.yml` 里 insert 一条（本仓 `cordis.patch.yml` 可直接复用），重启宿主。
+
+数据落在 `~/.dsh/state/dispatch-hub/hub.sqlite`（可用 `config.dataDir` 改）。
+
+## 五、设计决策与取舍
+
+**为什么单文件 SQLite，而不是 JSON？**
+真机上主会话、子代理、外部 agent 会同时写。JSON 需要整读整写，并发一定互相覆盖；SQLite 用 `journal_mode=wal` + `busy_timeout=4000` 就把并发写排队解决了。
+
+**为什么 `node:sqlite`，不用 better-sqlite3？**
+DSH 插件跑在 `node.exe` 里，`node:sqlite` 是 Node 22.5+ 内置的，不带来编译产物、不需要 postinstall、不依赖 ABI。代价是它还在 experimental，启动会打一行警告——用 `--no-warnings` 关掉即可。
+
+**为什么不直接上 Temporal / BullMQ / Redis？**
+这三个都是正确答案，但它们要求**一个常驻服务**。DSH 是「一个进程 + 一堆插件」，为了记账跑一个 Redis 是反向依赖。这个插件的定位是**账本**，不是**调度器**；调度智能留给 agent，账本必须比 agent 活得久。
+
+**为什么租期，不是简单 assignee？**
+见上。assignee 只回答「谁在动」，租期回答「它是不是还活着」。`reclaimExpired` 在插件启动时会先跑一次，把上一次进程死掉留下的 `running` 全部收回——否则重启后这些任务永远卡着。
+
+**为什么 v0.1 只建议 toolWhitelist、不自动应用注入？**
+改工具注入会失效 KV 缓存前缀（每次变化都从第一个变化处重算）。这件事已经由 [dsh-tool-budget](https://github.com/moomlight007) 负责分层；hub 只给建议，应用交给它。两个插件各管一层，不互相踩。
+
+**为什么事件表不可变？**
+复盘需要回答「为什么派给它」。计数会覆盖事实，事件不会。`events` 只有 INSERT，没有 UPDATE。
+
+## 六、与 lean-context 的关系
+
+```
+dispatch-hub   回答「这个活该派给谁」       →  task + worker + 建议工具集
+lean-context   回答「这一轮该注入哪些工具」  →  tool_budget 按场景收紧
+```
+
+两条线在 `claim` 的返回值上对接：`toolWhitelist` 是 hub 对 lean-context 的唯一接口。v0.2 做自动应用，v0.1 只给建议。
+
+## 七、边界（刻意不做）
+
+- **不执行任务**。执行归 agent，hub 只记账。
+- **不做抢占**。v0.1 谁认领谁跑，中途抢占留给 v0.3（需要 worker 主动让权）。
+- **不碰网络、不碰 Docker**。superagent 这种外部进程接进来靠它自己调 `hub_register` + `hub_claim`（v0.2 给 CLI 包装）。
+- **不替代 task_board**。task_board 是人的看板，hub 是 agent 的账本。两边的索引在 v0.3 打通。
+
+## 八、状态
+
+- v0.1（2026-12-08）：核心账本 + 6 工具 + 35 条自测全通过。**尚未接进宿主运行**（等下一次重启窗口）。
+- 下一步见 [docs/roadmap.md](docs/roadmap.md)。
+
+## License
+
+PolyForm Noncommercial 1.0.0 —— 自用、学习、非商业分发随便；商业用途另谈。
