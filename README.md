@@ -123,3 +123,21 @@ bash _ops/sync-dispatch-hub.sh   # 在工作区根目录执行
 ```
 
 然后重启 DSH。两份不自动同步——只改一份是这个插件最常见的静默失效方式。
+
+## CLI（不依赖宿主）
+
+账本可以直接用命令行读写，给 cron、脚本、superagent 用；插件没加载时也能用：
+
+```bash
+N="D:/node.exe --no-warnings"
+$N lib/cli.mjs status
+$N lib/cli.mjs register lead --caps dsh,git,code --kind main --cost high
+$N lib/cli.mjs add "写文档" --caps docs --priority 60
+$N lib/cli.mjs claim lead --ttl 20m
+$N lib/cli.mjs done <taskId> lead --result notes/x.md
+$N lib/cli.mjs tasks --status queued
+$N lib/cli.mjs events --task <taskId>
+```
+
+子命令：`status / register / add / claim / renew / done / fail / cancel / reclaim / tasks / events / tools`。
+输出一律 JSON。库路径默认 `~/.dsh/state/dispatch-hub/hub.sqlite`，可用 `--db` 或 `DSH_DISPATCH_DB` 改。

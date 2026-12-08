@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1 — 2026-12-08
+
+- 新增 `lib/cli.mjs`：13 个子命令的账本 CLI（status/register/add/claim/renew/done/fail/cancel/reclaim/tasks/events/tools），不依赖宿主加载，cron 与 superagent 可直接用。
+- 账本路径可用 `--db` / `DSH_DISPATCH_DB` 覆盖，默认 `~/.dsh/state/dispatch-hub/hub.sqlite`。
+
 ## v0.1.0 — 2026-12-08
 
 第一版：账本内核跑通，35 条自测全通过。
