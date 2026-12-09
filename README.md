@@ -70,12 +70,38 @@ node --no-warnings selftest.mjs
 1. 插件目录放 `dsh-home/plugins/dsh-dispatch-hub/`（工作区里）；
 2. profile `package.json` 的 `dsh.profile.bundles` 数组里加 `"dsh-dispatch-hub"`，并在 `dependencies` 里登记 `"dsh-dispatch-hub": "link:<绝对路径>"`；
 3. `~/.dsh/profiles/desktop/node_modules/dsh-dispatch-hub` 有实体副本（pnpm link 产物）；
-4. **再把 `hub_*` 六个工具名加进 dsh-tool-budget 的 `lean` 预设 allow 列表**，否则工具注册了也只会在 `full` 档位可见；
+4. **给六个 `hub_*` 配一个 ruleset 关键词组**（照 video / taskboard 同一机制，脚本 `_ops/enable-hub-tools.mjs`）—— 消息里出现「调度/派活/认领/任务队列/worker/hub」时自动开出，平时不占常驻注入。别直接塞进 `lean` 的 allow：六个工具约 1,179 token/轮，对低频能力不值得；
 5. 重启宿主。
 
 第 2 步的登记和第 4 步的预设改动都会写 `package.json` / `cordis.patch.yml`，被 dsh-hmr 监听 —— 会 dispose 正在跑的回合，请在会话空档做。本工作区提供了两个脚本：`_ops/install-dispatch-hub.mjs`（幂等补登记，带 `--dry`）与 `_ops/enable-hub-tools.mjs`（把 hub_* 加进 lean）。
 
 数据落在 `<dataDir>/dispatch-hub/hub.sqlite`（默认 `~/.dsh/state/dispatch-hub/`，可用 `config.dataDir` 改）。
+
+## 四点五、cap 命名约定（踩过的坑）
+
+`claim` 返回的 `toolWhitelist` 由 `lib/hub.mjs` 的 `DEFAULT_CAP_TOOLS` 映射生成，内置只有七个标准 cap：
+
+```
+read / write / shell / web / memory / task / sub
+```
+
+任务如果按自己的业务词汇写 `requiredCaps`（比如 `dsh`、`code`、`docs`、`ops`、`network`），映射查不到，白名单就是空的 —— 2026-12-09 实测 `hub_claim` 返回「建议工具白名单（0）：（无）」就是这个原因，不是 bug。
+
+两条路，选一条：
+
+- **用标准 cap**：`requiredCaps: ["read", "write"]`，零配置；
+- **留自定义 cap**：在插件配置里补映射（改完要重启）：
+
+```yaml
+config:
+  defaultLeaseMs: 900000
+  capabilityToolHints:
+    dsh:     [ops_bash, read, write, edit]
+    code:    [read, write, edit, ops_bash]
+    docs:    [read, write, edit]
+    ops:     [ops_bash]
+    network: [ops_bash, web_fetch]
+```
 
 ## 五、设计决策与取舍
 

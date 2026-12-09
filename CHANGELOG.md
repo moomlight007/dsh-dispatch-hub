@@ -3,9 +3,10 @@
 ## 0.1.2 — 2026-12-09
 
 - **接入宿主实况落纸**：v0.1.1 里「尚未接进宿主运行」已不成立——2026-12-08 21:02 已装进 desktop profile（`bundles` 第 48 项 + `node_modules` 实体），2026-12-09 19:40 实测 `hub_status` 返回真实账本：worker 1 名、任务 done 1 / queued 3、事件 7 条。
-- README「装进 DSH」一节改写为本机实况五步（插件目录 → bundles + dependencies 登记 → `node_modules` 实体 → hub_* 进 lean 预设 → 重启），并标注两处会 dispose 回合的写入与对应回退。
+- README「装进 DSH」一节改写为本机实况五步（插件目录 → bundles + dependencies 登记 → `node_modules` 实体 → hub_* 配 ruleset 关键词组 → 重启），并标注两处会 dispose 回合的写入与对应回退。
 - 配套脚本：`_ops/install-dispatch-hub.mjs`（幂等补 dependencies 登记）、`_ops/enable-hub-tools.mjs`（把 6 个 hub_* 加进 dsh-tool-budget 的 lean 预设），均支持 `--dry` 与自动备份。
-- 已知缺口：`hub_*` 目前仍只在 full 档位可见，lean 预设未含它们（脚本待会话空档执行）。
+- 实测补充：12-09 跑通 register→enqueue→claim→complete 全链，同时发现 `toolWhitelist` 恒为空——根因是任务用的自定义 cap（dsh/code/docs/ops/network）不在 `DEFAULT_CAP_TOOLS` 的七个标准值里；README 新增「cap 命名约定」节给出两条修法与配置模板。
+- 已知缺口：`hub_*` 目前仍只在 `full` 档位可见。修法不是塞 `lean` 的 allow（六个工具约 1,179 token/轮），而是给它们配 ruleset 关键词组（`_ops/enable-hub-tools.mjs`，命中「调度/派活/认领/任务队列/worker/hub」才开出）。脚本待会话空档执行。
 
 ## 0.1.1 — 2026-12-08
 
