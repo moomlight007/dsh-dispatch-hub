@@ -65,9 +65,17 @@ node --no-warnings selftest.mjs
 # 全部通过：35 通过 / 0 失败
 ```
 
-装进 DSH：插件目录放到 `~/.dsh/plugins/dsh-dispatch-hub/`，profile 的 `cordis.patch.yml` 里 insert 一条（本仓 `cordis.patch.yml` 可直接复用），重启宿主。
+装进 DSH（本机实况，v0.1.2）：
 
-数据落在 `~/.dsh/state/dispatch-hub/hub.sqlite`（可用 `config.dataDir` 改）。
+1. 插件目录放 `dsh-home/plugins/dsh-dispatch-hub/`（工作区里）；
+2. profile `package.json` 的 `dsh.profile.bundles` 数组里加 `"dsh-dispatch-hub"`，并在 `dependencies` 里登记 `"dsh-dispatch-hub": "link:<绝对路径>"`；
+3. `~/.dsh/profiles/desktop/node_modules/dsh-dispatch-hub` 有实体副本（pnpm link 产物）；
+4. **再把 `hub_*` 六个工具名加进 dsh-tool-budget 的 `lean` 预设 allow 列表**，否则工具注册了也只会在 `full` 档位可见；
+5. 重启宿主。
+
+第 2 步的登记和第 4 步的预设改动都会写 `package.json` / `cordis.patch.yml`，被 dsh-hmr 监听 —— 会 dispose 正在跑的回合，请在会话空档做。本工作区提供了两个脚本：`_ops/install-dispatch-hub.mjs`（幂等补登记，带 `--dry`）与 `_ops/enable-hub-tools.mjs`（把 hub_* 加进 lean）。
+
+数据落在 `<dataDir>/dispatch-hub/hub.sqlite`（默认 `~/.dsh/state/dispatch-hub/`，可用 `config.dataDir` 改）。
 
 ## 五、设计决策与取舍
 
