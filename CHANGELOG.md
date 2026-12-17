@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.3 — 2026-12-17
+
+- `DEFAULT_CAP_TOOLS` 从 7 个扩到 13 个：补常见命名空间 cap `dsh` / `code` / `docs` / `ops` / `network` / `git`（12-09 实测任务里出现过的那些，不用每个任务都配 `capabilityToolHints`）。
+- `claim()` 返回值新增 `unknownCaps`（`requiredCaps` 里查不到映射的 cap），`hub_claim` 输出多一行「未配置映射的 cap：…」提示。
+- 修一条测试的时间竞态：`reclaimExpired` 用例原来写 `ttlMs: 1` + `Date.now()`，机器慢一点就「还没到回收点」也被回收；改成拿 `leaseUntil` 传参（`-1` / `+0` / `+1`），可复现。自测 35 → 39 条（新增「自定义 cap 与 unknownCaps」一组，worker 计数 2 → 3）。
+- 文档：README 的 cap 命名约定、状态两节按实况更新；CLI 子命令数 13 → 12（按 `lib/cli.mjs` 的 12 个 case 更正）。
+
+
 ## 0.1.2 — 2026-12-09
 
 - **接入宿主实况落纸**：v0.1.1 里「尚未接进宿主运行」已不成立——2026-12-08 21:02 已装进 desktop profile（`bundles` 第 48 项 + `node_modules` 实体），2026-12-09 19:40 实测 `hub_status` 返回真实账本：worker 1 名、任务 done 1 / queued 3、事件 7 条。
@@ -10,7 +18,7 @@
 
 ## 0.1.1 — 2026-12-08
 
-- 新增 `lib/cli.mjs`：13 个子命令的账本 CLI（status/register/add/claim/renew/done/fail/cancel/reclaim/tasks/events/tools），不依赖宿主加载，cron 与 superagent 可直接用。
+- 新增 `lib/cli.mjs`：12 个子命令的账本 CLI（status/register/add/claim/renew/done/fail/cancel/reclaim/tasks/events/tools），不依赖宿主加载，cron 与 superagent 可直接用。
 - 账本路径可用 `--db` / `DSH_DISPATCH_DB` 覆盖，默认 `~/.dsh/state/dispatch-hub/hub.sqlite`。
 
 

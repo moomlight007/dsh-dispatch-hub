@@ -1,6 +1,6 @@
 # 路线图
 
-## v0.1 · 账本（当前，2026-12-08）
+## v0.1 · 账本（已完成，2026-12-17）
 
 - [x] SQLite 账本四表：workers / tasks / events / meta
 - [x] 状态机 + 终态拒绝
@@ -8,14 +8,14 @@
 - [x] 能力匹配 claim
 - [x] 建议工具白名单
 - [x] 6 个工具
-- [x] 35 条自测
-- [ ] **接进宿主**：profile insert + 重启 + 在真会话里跑一遍 register→enqueue→claim→complete
+- [x] 自测（35 → 39 条）
+- [x] **接进宿主**：2026-12-08 21:02 装进 desktop profile（bundles 第 48 项）；12-09 19:40 真会话 hub_status 实测；12-17 六工具走 ruleset 关键词组。
 
 ## v0.2 · 接入面（下一个）
 
 优先级从上到下：
-
-1. **CLI 包装 `hub`**：让 superagent / cron 这类非插件进程也能记账。
+进度（2026-12-17）：1 已完成（v0.1.1）；2–4 待做。
+1. **CLI 包装 `hub`**（已完成，v0.1.1 `lib/cli.mjs`）：让 superagent / cron 这类非插件进程也能记账。
    `hub claim --worker sub-01` → 输出 JSON → 进程干完 `hub complete --task t-x --result ...`。
    这是把 superagent 接进来的最小成本路径——不用改它的代码，只在它的壳脚本里加两行。
 

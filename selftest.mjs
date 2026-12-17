@@ -76,6 +76,19 @@ try {
   ok('main 拿到最高优先级的写活', c2 && c2.task.id === tHigh.id)
   ok('租期被写上', c2.task.leaseUntil > Date.now())
 
+  group('4.5 自定义 cap 与 unknownCaps')
+  hub.register({ id: 'custom-worker', kind: 'subagent', caps: ['dsh', 'docs', 'mystery'], costTier: 'low' })
+  const tDsh = hub.enqueue({ title: '自定义 cap 的活', requiredCaps: ['dsh', 'docs'], priority: 99 })
+  const cDsh = hub.claim({ workerId: 'custom-worker' })
+  ok('自定义 cap（dsh/docs）有默认映射', cDsh && cDsh.toolWhitelist.includes('ops_bash') && cDsh.toolWhitelist.includes('read'))
+  ok('已映射的 cap 不进 unknownCaps', cDsh && cDsh.unknownCaps.length === 0)
+  hub.complete({ taskId: tDsh.id, workerId: 'custom-worker', resultRef: 'docs/x.md' })
+  const tMystery = hub.enqueue({ title: '没映射的 cap', requiredCaps: ['mystery'], priority: 1 })
+  const cMystery = hub.claim({ workerId: 'custom-worker' })
+  ok('没映射的 cap 进 unknownCaps', cMystery && cMystery.unknownCaps.includes('mystery'))
+  ok('没映射时白名单为空', cMystery && cMystery.toolWhitelist.length === 0)
+  hub.complete({ taskId: tMystery.id, workerId: 'custom-worker', resultRef: 'docs/y.md' })
+
   group('5. 续租与收尾')
   const renewed = hub.renew({ taskId: c2.task.id, workerId: 'main', ttlMs: 120_000 })
   ok('续租后租期更晚', renewed.leaseUntil > c2.task.leaseUntil)
@@ -91,10 +104,11 @@ try {
   ok('done 不能再 complete（状态机拒绝）', threw)
 
   group('6. 租期回收')
-  const c3 = hub.claim({ workerId: 'main', taskId: tLow.id, ttlMs: 1 })
-  ok('用 1ms 租期抢到低优先活', c3?.task.id === tLow.id)
-  ok('还没到回收点时不回收', hub.reclaimExpired(Date.now()).length === 0)
-  const freed = hub.reclaimExpired(Date.now() + 10)
+  const c3 = hub.claim({ workerId: 'main', taskId: tLow.id, ttlMs: 5_000 })
+  ok('5s 租期抢到低优先活', c3?.task.id === tLow.id)
+  const leaseAt = c3.task.leaseUntil
+  ok('还没到回收点时不回收', hub.reclaimExpired(leaseAt - 1).length === 0 && hub.reclaimExpired(leaseAt).length === 0)
+  const freed = hub.reclaimExpired(leaseAt + 1)
   ok('过了租期就回收', freed.includes(tLow.id))
   ok('回收后回 queued、assignee 清空', hub.task(tLow.id).status === 'queued' && hub.task(tLow.id).assignee === null)
   ok('回收后 worker 回 idle', hub.worker('main').status === 'idle')
@@ -110,7 +124,7 @@ try {
 
   group('8. 状态概览')
   const st = hub.status()
-  ok('概览能数出 worker', st.workers.length === 2)
+  ok('概览能数出 worker', st.workers.length === 3)
   ok('概览有 byStatus', typeof st.byStatus === 'object')
   ok('概览有最近事件', st.lastEvents.length > 0 && st.lastEvents.length <= 5)
 

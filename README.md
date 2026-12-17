@@ -62,10 +62,10 @@ queued ──claim──▶ running ──complete──▶ done
 ```bash
 # 自测（只碰临时目录，不碰真实库）
 node --no-warnings selftest.mjs
-# 全部通过：35 通过 / 0 失败
+# 全部通过：39 通过 / 0 失败
 ```
 
-装进 DSH（本机实况，v0.1.2）：
+装进 DSH（本机实况，v0.1.3）：
 
 1. 插件目录放 `dsh-home/plugins/dsh-dispatch-hub/`（工作区里）；
 2. profile `package.json` 的 `dsh.profile.bundles` 数组里加 `"dsh-dispatch-hub"`，并在 `dependencies` 里登记 `"dsh-dispatch-hub": "link:<绝对路径>"`；
@@ -79,28 +79,26 @@ node --no-warnings selftest.mjs
 
 ## 四点五、cap 命名约定（踩过的坑）
 
-`claim` 返回的 `toolWhitelist` 由 `lib/hub.mjs` 的 `DEFAULT_CAP_TOOLS` 映射生成，内置只有七个标准 cap：
+`claim` 返回的 `toolWhitelist` 由 `lib/hub.mjs` 的 `DEFAULT_CAP_TOOLS` 映射生成，内置 13 个 cap：
 
 ```
 read / write / shell / web / memory / task / sub
+dsh / code / docs / ops / network / git   ← 12-17 补的常见命名空间 cap
 ```
 
-任务如果按自己的业务词汇写 `requiredCaps`（比如 `dsh`、`code`、`docs`、`ops`、`network`），映射查不到，白名单就是空的 —— 2026-12-09 实测 `hub_claim` 返回「建议工具白名单（0）：（无）」就是这个原因，不是 bug。
+任务如果写了映射里没有的 cap，`claim` 会在返回值的 `unknownCaps` 里点名它（`hub_claim` 的输出会带一行「未配置映射的 cap：…」），不再是默默给出空白名单。
 
 两条路，选一条：
 
 - **用标准 cap**：`requiredCaps: ["read", "write"]`，零配置；
-- **留自定义 cap**：在插件配置里补映射（改完要重启）：
+- **自定义 cap**：内置那 13 个之外的新词，在插件配置里补 `capabilityToolHints`（改完要重启）：
 
 ```yaml
 config:
   defaultLeaseMs: 900000
   capabilityToolHints:
-    dsh:     [ops_bash, read, write, edit]
-    code:    [read, write, edit, ops_bash]
-    docs:    [read, write, edit]
-    ops:     [ops_bash]
-    network: [ops_bash, web_fetch]
+    image: [read, write]
+    review: [read, ops_grep]
 ```
 
 ## 五、设计决策与取舍
@@ -153,8 +151,10 @@ dispatch-hub    回答「这个活该派给谁」    →  task + worker + 建议
 
 ## 八、状态
 
-- v0.1.1（2026-12-08）：加 `lib/cli.mjs`，13 个子命令的账本 CLI，不依赖宿主加载（cron / superagent 可直用）。
-- v0.1.0（2026-12-08）：核心账本 + 6 工具 + 35 条自测全通过。**尚未接进宿主运行**（等下一次重启窗口）。
+- v0.1.3（2026-12-17）：`DEFAULT_CAP_TOOLS` 扩到 13 个 cap（补 dsh/code/docs/ops/network/git）；`claim` 返回值新增 `unknownCaps`，`hub_claim` 会点名没映射的 cap；修掉一条 1ms 租期的时间竞态测试（改按 `leaseUntil` 传参，可复现）；自测 39 条。
+- v0.1.2（2026-12-09）：接入宿主实况落纸；README 补「cap 命名约定」。
+- v0.1.1（2026-12-08）：加 `lib/cli.mjs`，12 个子命令的账本 CLI，不依赖宿主加载（cron / superagent 可直用）。
+- v0.1.0（2026-12-08）：核心账本 + 6 工具 + 35 条自测全通过。
 - 下一步见 [docs/roadmap.md](docs/roadmap.md)。
 
 ## License

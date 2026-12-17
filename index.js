@@ -41,7 +41,7 @@ function diag(msg) {
   } catch {}
 }
 
-/** 默认数据目录：跟着 DSH 数据目录走（本机 ~/.dsh 是指向 D:\...\dsh-home 的 Junction）。 */
+/** 默认数据目录：跟着 DSH 数据目录走（~/.dsh）。 */
 function defaultDataDir() {
   return join(homedir(), '.dsh', 'state', 'dispatch-hub')
 }

@@ -54,3 +54,10 @@ Databricks、Arize、Mastra 这些材料对 multi-agent orchestration 的定义�
 ## 五、如果要更进一步
 
 真的需要跨机器、多租户、强一致历史时，正确的选择是换 Temporal 或自建一套带持久化的队列，而不是在这个 SQLite 账本上叠。**这个插件的适用边界就是「一台机器、一个人、几个 agent」**——边界写清楚比万能更有用。
+
+## 六、2026-12 又扫到的同路子（只读 README/摘要，未逐项读源码）
+
+- [2Mundos/argus](https://github.com/2Mundos/argus)：单机控制面（一个进程 + 一个 SQLite），租约式任务队列（claim_task / heartbeat / complete_task），账户配额租约；比 hub 多了 Docker 运行与 dashboard。
+- [ThomasRohde/lodestar](https://github.com/ThomasRohde/lodestar)：纯 CLI + SQLite 的 atomic task claiming with leases；spec 在 `.lodestar/spec.yaml`（入库）、执行状态在 `runtime.sqlite`（gitignore）——与「规范/运行分离」同路子。
+- [Tool Attention（arXiv:2604.21816）](https://arxiv.org/abs/2604.21816)：把工具注入税明量化（典型多 server 部署 10k–60k token），提 Intent Schema Overlap + 两段式懒加载；归 lean-context 那条线的邻居，不是 hub。
+- Anthropic [advanced tool use](https://anthropic.com/engineering/advanced-tool-use) / [Tool Search Tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool)：官方称 token 降 85%、准确率升（原文，未复现）。
